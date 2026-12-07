@@ -181,6 +181,9 @@ Un événement (marché, salon, festival…) où l'on tient un stand : coûts en
 - **Heures** : facultatives et indépendantes l'une de l'autre. `heureDebut` porte sur le premier jour, `heureFin` sur le
   dernier : sur un événement d'un seul jour, `heureFin` doit être strictement après `heureDebut` (violation sur `heureFin`) ;
   sur plusieurs jours, aucune contrainte entre elles. Envoyer `null` retire une heure.
+- **Clôture automatique** : chaque jour, la commande `php bin/console app:evenements:cloturer` passe en `termine` les
+  événements encore `prevu` dont `dateFin` est antérieure à aujourd'hui (fuseau Europe/Paris). Les événements `annule`
+  ne sont pas touchés ; un événement clôturé reste modifiable (ex. le passer en `annule`).
 - **Changer `dateDebut`** met automatiquement à jour la `dateCommande` des commandes prises sur ce stand.
 - **Supprimer un événement** supprime ses commandes de stand. Les commandes en ligne ne sont pas concernées.
 
