@@ -78,6 +78,11 @@ final class EvenementValidationTest extends FunctionalTestCase
         yield 'mois 13' => ['dateFin', '2026-13-01', [422]];
         yield 'jour 32' => ['dateFin', '2026-07-32', [400, 422]];
         yield 'titre trop long' => ['titre', str_repeat('a', 256), [422]];
+        yield 'heure inexistante (25:00)' => ['heureDebut', '25:00', [422]];
+        yield 'heure 24:00' => ['heureFin', '24:00', [422]];
+        yield 'heure avec secondes' => ['heureDebut', '14:30:00', [400, 422]];
+        yield 'heure au format français' => ['heureFin', '14h30', [400, 422]];
+        yield 'heure vide' => ['heureDebut', '', [400, 422]];
     }
 
     /**
@@ -102,6 +107,29 @@ final class EvenementValidationTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['paiementEspeces'], array_column($response->toArray(false)['violations'], 'propertyPath'));
         self::assertSame(0, $this->em()->getRepository(Evenement::class)->count());
+    }
+
+    public function testHeureFinAvantHeureDebutSurUneJourneeRefusee(): void
+    {
+        $response = $this->client->request('POST', '/api/evenements', ['json' => self::payloadEvenement([
+            'dateDebut' => '2026-06-13',
+            'dateFin' => '2026-06-13',
+            'heureDebut' => '18:00',
+            'heureFin' => '10:00',
+        ])]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['heureFin'], array_column($response->toArray(false)['violations'], 'propertyPath'));
+    }
+
+    public function testHeureInexistanteMessageExplicite(): void
+    {
+        $response = $this->client->request('POST', '/api/evenements', ['json' => self::payloadEvenement(['heureDebut' => '25:00'])]);
+
+        self::assertResponseStatusCodeSame(422);
+        $violations = $response->toArray(false)['violations'];
+        self::assertSame('heureDebut', $violations[0]['propertyPath']);
+        self::assertStringStartsWith('L\'heure "25:00" est invalide', $violations[0]['message']);
     }
 
     public function testDateInexistanteMessageExplicite(): void

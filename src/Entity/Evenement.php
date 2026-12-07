@@ -103,6 +103,34 @@ class Evenement
     )]
     private ?\DateTimeImmutable $dateFin = null;
 
+    #[ORM\Column(type: Types::TIME_IMMUTABLE, nullable: true)]
+    #[Groups(['evenement:read', 'evenement:write'])]
+    #[ApiProperty(
+        description: 'Heure de début (facultative), le premier jour',
+        schema: ['type' => ['string', 'null'], 'pattern' => '^\d{2}:\d{2}$', 'example' => '10:00'],
+    )]
+    // Contrainte requise pour qu'une heure impossible ("25:00") donne une 422 sur ce champ, et non une 400.
+    #[Assert\Type(\DateTimeImmutable::class)]
+    #[Context(
+        normalizationContext: [DateTimeNormalizer::FORMAT_KEY => FormatDate::HEURE],
+        denormalizationContext: [DateTimeNormalizer::FORMAT_KEY => FormatDate::HEURE_ENTREE],
+    )]
+    private ?\DateTimeImmutable $heureDebut = null;
+
+    #[ORM\Column(type: Types::TIME_IMMUTABLE, nullable: true)]
+    #[Groups(['evenement:read', 'evenement:write'])]
+    #[ApiProperty(
+        description: 'Heure de fin (facultative), le dernier jour',
+        schema: ['type' => ['string', 'null'], 'pattern' => '^\d{2}:\d{2}$', 'example' => '18:30'],
+    )]
+    // Contrainte requise pour qu'une heure impossible ("25:00") donne une 422 sur ce champ, et non une 400.
+    #[Assert\Type(\DateTimeImmutable::class)]
+    #[Context(
+        normalizationContext: [DateTimeNormalizer::FORMAT_KEY => FormatDate::HEURE],
+        denormalizationContext: [DateTimeNormalizer::FORMAT_KEY => FormatDate::HEURE_ENTREE],
+    )]
+    private ?\DateTimeImmutable $heureFin = null;
+
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
@@ -215,6 +243,26 @@ class Evenement
         }
     }
 
+    /**
+     * Sur une seule journée, l'heure de fin suit l'heure de début. Sur plusieurs jours, les heures portent
+     * sur des jours différents (début le premier jour, fin le dernier) : aucune contrainte entre elles.
+     */
+    #[Assert\Callback]
+    public function validerHoraires(ExecutionContextInterface $context): void
+    {
+        if (null === $this->dateDebut || null === $this->dateFin || null === $this->heureDebut || null === $this->heureFin) {
+            return;
+        }
+
+        // Comparaison sur le texte : indépendante de la date technique portée par les objets "heure".
+        $memeJour = $this->dateDebut->format(FormatDate::JOUR) === $this->dateFin->format(FormatDate::JOUR);
+        if ($memeJour && $this->heureFin->format(FormatDate::HEURE) <= $this->heureDebut->format(FormatDate::HEURE)) {
+            $context->buildViolation('L\'heure de fin doit être postérieure à l\'heure de début pour un événement d\'une journée.')
+                ->atPath('heureFin')
+                ->addViolation();
+        }
+    }
+
     #[ORM\PrePersist]
     public function initialiserDates(): void
     {
@@ -299,6 +347,30 @@ class Evenement
     public function setDateFin(\DateTimeImmutable $dateFin): static
     {
         $this->dateFin = $dateFin;
+
+        return $this;
+    }
+
+    public function getHeureDebut(): ?\DateTimeImmutable
+    {
+        return $this->heureDebut;
+    }
+
+    public function setHeureDebut(?\DateTimeImmutable $heureDebut): static
+    {
+        $this->heureDebut = $heureDebut;
+
+        return $this;
+    }
+
+    public function getHeureFin(): ?\DateTimeImmutable
+    {
+        return $this->heureFin;
+    }
+
+    public function setHeureFin(?\DateTimeImmutable $heureFin): static
+    {
+        $this->heureFin = $heureFin;
 
         return $this;
     }

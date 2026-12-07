@@ -172,6 +172,67 @@ final class EvenementValidationTest extends TestCase
         return $evenement->{'set'.ucfirst($champ)}($montant);
     }
 
+    public function testHeuresFacultatives(): void
+    {
+        self::assertCount(0, self::$validator->validate(self::evenementValide()->setHeureDebut(null)->setHeureFin(null)));
+        self::assertCount(0, self::$validator->validate(self::evenementValide()->setHeureDebut(self::heure('10:00'))));
+        self::assertCount(0, self::$validator->validate(self::evenementValide()->setHeureFin(self::heure('18:00'))));
+    }
+
+    public function testHeureFinApresHeureDebutSurUneJournee(): void
+    {
+        $evenement = self::evenementValide()
+            ->setDateFin(new \DateTimeImmutable('2026-06-13'))
+            ->setHeureDebut(self::heure('10:00'))
+            ->setHeureFin(self::heure('18:30'));
+
+        self::assertCount(0, self::$validator->validate($evenement));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function heuresFinInvalidesSurUneJournee(): iterable
+    {
+        yield 'avant le début' => ['09:00'];
+        yield 'égale au début' => ['10:00'];
+    }
+
+    #[DataProvider('heuresFinInvalidesSurUneJournee')]
+    public function testHeureFinAvantOuEgaleAuDebutSurUneJourneeRefusee(string $heureFin): void
+    {
+        $evenement = self::evenementValide()
+            ->setDateFin(new \DateTimeImmutable('2026-06-13'))
+            ->setHeureDebut(self::heure('10:00'))
+            ->setHeureFin(self::heure($heureFin));
+
+        self::assertSame(['heureFin'], self::chemins(self::$validator->validate($evenement)));
+    }
+
+    public function testHeureFinAvantHeureDebutAccepteeSurPlusieursJours(): void
+    {
+        // Début samedi 14h, fin dimanche 12h : heures de jours différents.
+        $evenement = self::evenementValide()->setHeureDebut(self::heure('14:00'))->setHeureFin(self::heure('12:00'));
+
+        self::assertCount(0, self::$validator->validate($evenement));
+    }
+
+    public function testComparaisonDesHeuresIndependanteDeLaDateTechnique(): void
+    {
+        // Heure relue en base (date du jour) contre heure désérialisée (1970-01-01) : seule l'heure compte.
+        $evenement = self::evenementValide()
+            ->setDateFin(new \DateTimeImmutable('2026-06-13'))
+            ->setHeureDebut(new \DateTimeImmutable('2026-12-07 10:00'))
+            ->setHeureFin(self::heure('09:00'));
+
+        self::assertSame(['heureFin'], self::chemins(self::$validator->validate($evenement)));
+    }
+
+    private static function heure(string $heure): \DateTimeImmutable
+    {
+        return \DateTimeImmutable::createFromFormat('!H:i', $heure) ?: throw new \LogicException($heure);
+    }
+
     private static function evenementValide(): Evenement
     {
         return (new Evenement())

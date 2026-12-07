@@ -11,7 +11,8 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 /**
- * Refuse les dates "impossibles" que PHP corrige silencieusement (ex : "2026-02-30" devient le 2 mars).
+ * Refuse les dates et heures "impossibles" que PHP corrige silencieusement
+ * (ex : "2026-02-30" devient le 2 mars, "25:00" devient 01:00 le lendemain).
  *
  * Ne s'applique qu'aux champs déclarant un format explicite (DateTimeNormalizer::FORMAT_KEY) ;
  * la conversion elle-même reste déléguée au DateTimeNormalizer de Symfony.
@@ -39,8 +40,12 @@ final class StrictDateDenormalizer implements DenormalizerInterface, Denormalize
             $erreurs = $class::getLastErrors();
             if (false !== $erreurs && $erreurs['warning_count'] > 0) {
                 // Types attendus vides + message utilisateur : API Platform le reprend tel quel dans la violation (422).
+                $formatAffiche = ltrim($dateFormat, '!|');
+                $message = str_contains($formatAffiche, 'Y')
+                    ? 'La date "%s" est invalide (attendu : une date réelle au format "%s").'
+                    : 'L\'heure "%s" est invalide (attendu : une heure réelle au format "%s").';
                 throw NotNormalizableValueException::createForUnexpectedDataType(
-                    \sprintf('La date "%s" est invalide (attendu : une date réelle au format "%s").', $data, ltrim($dateFormat, '!|')),
+                    \sprintf($message, $data, $formatAffiche),
                     $data,
                     [],
                     $context['deserialization_path'] ?? null,

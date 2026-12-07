@@ -56,6 +56,33 @@ final class StrictDateDenormalizerTest extends TestCase
         yield '1er janvier' => ['2026-01-01'];
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function heuresInexistantes(): iterable
+    {
+        yield '25 heures' => ['25:00'];
+        yield 'minuit noté 24:00' => ['24:00'];
+        yield '60 minutes' => ['23:60'];
+    }
+
+    #[DataProvider('heuresInexistantes')]
+    public function testHeureInexistanteRefuseeAvecMessageDHeure(string $heure): void
+    {
+        $this->expectException(NotNormalizableValueException::class);
+        $this->expectExceptionMessage(\sprintf('L\'heure "%s" est invalide (attendu : une heure réelle au format "H:i")', $heure));
+
+        $this->serializer->denormalize($heure, \DateTimeImmutable::class, null, [DateTimeNormalizer::FORMAT_KEY => '!H:i']);
+    }
+
+    public function testHeureValideAcceptee(): void
+    {
+        $resultat = $this->serializer->denormalize('23:59', \DateTimeImmutable::class, null, [DateTimeNormalizer::FORMAT_KEY => '!H:i']);
+
+        self::assertInstanceOf(\DateTimeImmutable::class, $resultat);
+        self::assertSame('1970-01-01 23:59', $resultat->format('Y-m-d H:i'));
+    }
+
     #[DataProvider('datesValides')]
     public function testDateValideAcceptee(string $date): void
     {

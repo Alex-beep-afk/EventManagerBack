@@ -89,6 +89,34 @@ final class EvenementCrudTest extends FunctionalTestCase
         self::assertSame('2026-07-20', $data['dateFin']);
     }
 
+    public function testLesHeuresSontAuFormatHeuresMinutes(): void
+    {
+        $iri = $this->creerEvenement(['heureDebut' => '09:30', 'heureFin' => '18:00']);
+
+        $data = $this->client->request('GET', $iri)->toArray();
+        self::assertSame('09:30', $data['heureDebut']);
+        self::assertSame('18:00', $data['heureFin']);
+    }
+
+    public function testLesHeuresAbsentesSontOmisesEtPeuventEtreRetirees(): void
+    {
+        $iri = $this->creerEvenement();
+        self::assertArrayNotHasKey('heureDebut', $this->client->request('GET', $iri)->toArray());
+
+        $this->client->request('PATCH', $iri, [
+            'json' => ['heureDebut' => '10:00'],
+            'headers' => ['content-type' => 'application/merge-patch+json'],
+        ]);
+        self::assertSame('10:00', $this->client->request('GET', $iri)->toArray()['heureDebut']);
+
+        $this->client->request('PATCH', $iri, [
+            'json' => ['heureDebut' => null],
+            'headers' => ['content-type' => 'application/merge-patch+json'],
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('heureDebut', $this->client->request('GET', $iri)->toArray());
+    }
+
     public function testEvenementDUnJourQuelQueSoitLOrdreDesChamps(): void
     {
         $payload = self::payloadEvenement(['dateDebut' => '2026-06-13', 'dateFin' => '2026-06-13']);

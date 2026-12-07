@@ -46,6 +46,7 @@ curl http://127.0.0.1:8000/api/evenements -H "Authorization: Bearer <token>"
 | Modification | `PATCH` **uniquement**, avec `Content-Type: application/merge-patch+json`. Pas de `PUT` (405) |
 | Identifiants | Chaque ressource a un **IRI** (`@id`), ex. `/api/evenements/3`. Les **relations** s'envoient et se reçoivent sous forme d'IRI |
 | Dates | Format **`"Y-m-d"`** strict (`"2026-06-13"`), sans heure ni fuseau. Les dates impossibles (`"2026-02-30"`) sont refusées (422) |
+| Heures | Format **`"H:i"`** strict (`"09:30"`, 24 h), sans secondes ni fuseau. Les heures impossibles (`"25:00"`, `"24:00"`) sont refusées (422) |
 | Horodatages | `createdAt` / `updatedAt` en ISO 8601 (`"2026-11-29T13:29:38+01:00"`), en lecture seule |
 | Montants | **Chaînes** décimales, jamais de nombre JSON : `"150.00"`. Format accepté : `^\d{1,8}(\.\d{1,2})?$` → positif ou nul, 2 décimales max, point décimal, maximum `99999999.99`. Toujours renvoyés avec 2 décimales (`"79.9"` → `"79.90"`) |
 | Valeurs nulles | **Omises des réponses** : un champ vide (`email`, `montant`, `evenement`…) n'apparaît pas dans le JSON. Côté client, une clé absente = `null` |
@@ -154,6 +155,8 @@ Un événement (marché, salon, festival…) où l'on tient un stand : coûts en
 | `description` | texte ≤ 10 000 | lecture/écriture | facultatif (notes : emplacement, météo…) |
 | `dateDebut` | date | lecture/écriture | **obligatoire** |
 | `dateFin` | date | lecture/écriture | **obligatoire**, `≥ dateDebut` |
+| `heureDebut` | heure | lecture/écriture | facultative — heure de début, le premier jour |
+| `heureFin` | heure | lecture/écriture | facultative — heure de fin, le dernier jour ; `> heureDebut` si l'événement dure un seul jour |
 | `organisateurNom` | chaîne ≤ 255 | lecture/écriture | **obligatoire** |
 | `organisateurContact` | chaîne ≤ 255 | lecture/écriture | facultatif |
 | `lieu` | chaîne ≤ 255 | lecture/écriture | **obligatoire** |
@@ -175,6 +178,9 @@ Un événement (marché, salon, festival…) où l'on tient un stand : coûts en
   Le total CB + espèces ne peut pas dépasser `99999999.99` (violation sur `paiementEspeces`).
 - **Marge** : calculée à chaque lecture, en arithmétique décimale exacte (pas d'arrondi flottant), jamais stockée.
 - **Dates** : `dateFin` doit être postérieure ou égale à `dateDebut` (un événement d'un jour : les deux égales).
+- **Heures** : facultatives et indépendantes l'une de l'autre. `heureDebut` porte sur le premier jour, `heureFin` sur le
+  dernier : sur un événement d'un seul jour, `heureFin` doit être strictement après `heureDebut` (violation sur `heureFin`) ;
+  sur plusieurs jours, aucune contrainte entre elles. Envoyer `null` retire une heure.
 - **Changer `dateDebut`** met automatiquement à jour la `dateCommande` des commandes prises sur ce stand.
 - **Supprimer un événement** supprime ses commandes de stand. Les commandes en ligne ne sont pas concernées.
 
@@ -200,6 +206,8 @@ Un événement (marché, salon, festival…) où l'on tient un stand : coûts en
   "description": "Stand n°12, plein soleil",
   "dateDebut": "2026-06-13",
   "dateFin": "2026-06-14",
+  "heureDebut": "10:00",
+  "heureFin": "18:30",
   "organisateurNom": "Asso Kanaga",
   "organisateurContact": "contact@kanaga.fr",
   "lieu": "Parc de la Tête d'Or",
@@ -225,6 +233,8 @@ Réponse `201` :
   "description": "Stand n°12, plein soleil",
   "dateDebut": "2026-06-13",
   "dateFin": "2026-06-14",
+  "heureDebut": "10:00",
+  "heureFin": "18:30",
   "organisateurNom": "Asso Kanaga",
   "organisateurContact": "contact@kanaga.fr",
   "lieu": "Parc de la Tête d'Or",
