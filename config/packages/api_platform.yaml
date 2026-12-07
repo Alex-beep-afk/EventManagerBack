@@ -1,0 +1,37 @@
+api_platform:
+    title: AfroDreamz Event Manager API
+    description: |
+        Historique et rentabilité des événements, commandes clients (stand et en ligne).
+        Authentification : `POST /api/login` puis en-tête `Authorization: Bearer <token>`.
+        Guide complet (règles métier, erreurs, exemples) : `docs/API.md` dans le dépôt.
+    version: 1.0.0
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
+    patch_formats:
+        json: ['application/merge-patch+json']
+    docs_formats:
+        jsonld: ['application/ld+json']
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+    swagger:
+        http_auth:
+            JWT:
+                scheme: bearer
+                bearerFormat: JWT
+    defaults:
+        stateless: true
+        pagination_items_per_page: 30
+        pagination_maximum_items_per_page: 100
+        pagination_client_items_per_page: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
+
+# API privée : aucune documentation exposée en production.
+when@prod:
+    api_platform:
+        enable_docs: false
+        enable_entrypoint: false
+        enable_swagger: false
+        enable_swagger_ui: false
+        enable_re_doc: false
