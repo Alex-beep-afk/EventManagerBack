@@ -1,0 +1,2 @@
+# Fins de ligne LF partout, y compris sous Windows (Prettier, .editorconfig)
+* text=auto eol=lf
