@@ -29,7 +29,7 @@ final readonly class CloturerEvenementsCommand
     public function __invoke(SymfonyStyle $io): int
     {
         $maintenant = $this->clock->now();
-        // "Aujourd'hui" dans le fuseau de l'application (date.timezone) : l'événement du jour reste « prévu ».
+        // "Aujourd'hui" dans le fuseau de l'application (cf. Kernel::boot) : l'événement du jour reste « prévu ».
         $nombre = $this->evenements->cloturerEvenementsPasses($maintenant->setTime(0, 0), $maintenant);
 
         $io->success(0 === $nombre
