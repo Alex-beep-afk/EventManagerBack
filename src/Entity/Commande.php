@@ -162,6 +162,12 @@ class Commande
     )]
     private ?\DateTimeImmutable $dateEnvoi = null;
 
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    #[Groups(['commande:read', 'commande:write'])]
+    #[ApiProperty(description: 'Numéro de suivi du colis, format libre selon le transporteur', example: '6A12345678901')]
+    private ?string $numeroSuivi = null;
+
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Groups(['commande:read', 'commande:write'])]
     #[ApiProperty(schema: ['type' => ['string', 'null'], 'format' => 'date', 'example' => '2026-11-12'])]
@@ -399,6 +405,18 @@ class Commande
     public function setDateEnvoi(?\DateTimeImmutable $dateEnvoi): static
     {
         $this->dateEnvoi = $dateEnvoi;
+
+        return $this;
+    }
+
+    public function getNumeroSuivi(): ?string
+    {
+        return $this->numeroSuivi;
+    }
+
+    public function setNumeroSuivi(?string $numeroSuivi): static
+    {
+        $this->numeroSuivi = self::nullSiVide(null === $numeroSuivi ? null : trim($numeroSuivi));
 
         return $this;
     }

@@ -87,13 +87,14 @@ final class CommandeCrudTest extends FunctionalTestCase
 
         $this->client->request('PATCH', $iri, [
             'headers' => self::PATCH,
-            'json' => ['statut' => 'envoyee', 'dateEnvoi' => '2026-06-20'],
+            'json' => ['statut' => 'envoyee', 'dateEnvoi' => '2026-06-20', 'numeroSuivi' => ' 6A12345678901 '],
         ]);
 
         self::assertResponseIsSuccessful();
         $data = $this->client->request('GET', $iri)->toArray();
         self::assertSame('envoyee', $data['statut']);
         self::assertSame('2026-06-20', $data['dateEnvoi']);
+        self::assertSame('6A12345678901', $data['numeroSuivi']);
         // Champs non envoyés conservés, dont la relation et la date de commande.
         self::assertSame($this->evenementIri, $data['evenement']);
         self::assertSame('2026-06-13', $data['dateCommande']);

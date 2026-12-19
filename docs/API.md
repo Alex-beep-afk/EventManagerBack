@@ -301,6 +301,7 @@ Une commande client à préparer et expédier. Elle est passée **soit sur un st
 | `telephone` | chaîne ≤ 30 | lecture/écriture | **obligatoire** — chiffres, espaces, `+ . ( ) -`, au moins 6 chiffres |
 | `email` | chaîne ≤ 180 | lecture/écriture | facultatif, adresse email valide |
 | `dateEnvoi` | date | lecture/écriture | facultatif, sauf statut `envoyee` / `recue` |
+| `numeroSuivi` | chaîne ≤ 100 | lecture/écriture | facultatif — numéro de suivi du colis, format libre |
 | `deadline` | date | lecture/écriture | facultatif — date limite d'envoi promise au client |
 | `createdAt` / `updatedAt` | horodatage | lecture seule | automatiques |
 
@@ -421,7 +422,7 @@ Réponse `201` — pas de clé `evenement` (vide, donc omise) :
 `PATCH /api/commandes/1` — `Content-Type: application/merge-patch+json`
 
 ```json
-{ "statut": "envoyee", "dateEnvoi": "2026-06-20" }
+{ "statut": "envoyee", "dateEnvoi": "2026-06-20", "numeroSuivi": "6A12345678901" }
 ```
 
 ### Exemple : transformer une commande de stand en commande en ligne

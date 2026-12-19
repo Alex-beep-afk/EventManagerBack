@@ -43,7 +43,7 @@ final class CommandeValidationTest extends TestCase
         foreach (['clientNom', 'article', 'adresse', 'telephone', 'evenement'] as $champ) {
             self::assertContains($champ, $chemins, "« $champ » devrait être obligatoire.");
         }
-        foreach (['email', 'description', 'montant', 'dateEnvoi', 'deadline'] as $champ) {
+        foreach (['email', 'description', 'montant', 'dateEnvoi', 'numeroSuivi', 'deadline'] as $champ) {
             self::assertNotContains($champ, $chemins, "« $champ » devrait être facultatif sur un stand.");
         }
     }
@@ -160,9 +160,10 @@ final class CommandeValidationTest extends TestCase
             ->setClientNom(str_repeat('a', 256))
             ->setArticle(str_repeat('a', 255))
             ->setAdresse(str_repeat('a', 501))
-            ->setDescription(str_repeat('a', 10001));
+            ->setDescription(str_repeat('a', 10001))
+            ->setNumeroSuivi(str_repeat('a', 101));
 
-        self::assertEqualsCanonicalizing(['clientNom', 'adresse', 'description'], self::chemins(self::$validator->validate($commande)));
+        self::assertEqualsCanonicalizing(['clientNom', 'adresse', 'description', 'numeroSuivi'], self::chemins(self::$validator->validate($commande)));
     }
 
     private static function evenement(): Evenement
