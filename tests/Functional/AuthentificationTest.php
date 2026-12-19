@@ -68,6 +68,37 @@ final class AuthentificationTest extends FunctionalTestCase
         self::assertArrayNotHasKey('token', $response->toArray(false));
     }
 
+    public function testLoginBloqueApresCinqEchecs(): void
+    {
+        $this->creerUtilisateur();
+        $login = fn (string $email, string $password) => $this->client->request('POST', '/api/login', ['json' => ['email' => $email, 'password' => $password]]);
+
+        for ($i = 0; $i < 5; ++$i) {
+            $login(self::EMAIL, 'mauvais');
+            self::assertResponseStatusCodeSame(401);
+        }
+
+        // Même le bon mot de passe est refusé pendant le blocage.
+        $response = $login(self::EMAIL, self::PASSWORD);
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('Trop de tentatives de connexion. Réessaie dans quelques minutes.', $response->toArray(false)['message']);
+
+        // Le blocage vise cet email : un autre compte reste accessible.
+        $this->creerUtilisateur('autre@afrodreamz.local');
+        $login('autre@afrodreamz.local', self::PASSWORD);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testUneConnexionReussieRemetLeCompteurAZero(): void
+    {
+        $this->creerUtilisateur();
+
+        foreach (['mauvais', 'mauvais', 'mauvais', 'mauvais', self::PASSWORD, 'mauvais', 'mauvais', self::PASSWORD] as $password) {
+            $this->client->request('POST', '/api/login', ['json' => ['email' => self::EMAIL, 'password' => $password]]);
+            self::assertResponseStatusCodeSame(self::PASSWORD === $password ? 200 : 401);
+        }
+    }
+
     public function testLoginSansCorpsJsonRefuse(): void
     {
         $this->client->request('POST', '/api/login', ['headers' => ['content-type' => 'application/json'], 'body' => 'pas du json']);

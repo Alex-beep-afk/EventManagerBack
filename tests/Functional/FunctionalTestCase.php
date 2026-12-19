@@ -27,6 +27,8 @@ abstract class FunctionalTestCase extends ApiTestCase
 
         // Isolation des tests : chaque test part d'une base vide.
         $this->em()->getConnection()->executeStatement('TRUNCATE commande, evenement, app_user RESTART IDENTITY');
+        // Le compteur de tentatives de connexion survit d'un test à l'autre (cache sur disque).
+        static::getContainer()->get('cache.rate_limiter')->clear();
     }
 
     protected function em(): EntityManagerInterface

@@ -73,6 +73,7 @@ Tous les comptes voient les mêmes données.
 | `200` | `{"token": "eyJ0eXAiOiJKV1QiLCJhbGci…"}` |
 | `401` | `{"code": 401, "message": "Invalid credentials."}` |
 | `400` | Corps JSON absent ou invalide |
+| `429` | 5 échecs en 15 minutes pour cet email et cette IP : connexion bloquée, même avec le bon mot de passe |
 
 - L'email est insensible à la casse et aux espaces (`" Moi@Exemple.FR "` fonctionne).
 - Le token est valable **1 heure** (durée par défaut de LexikJWTAuthenticationBundle). Il n'y a pas de rafraîchissement :
