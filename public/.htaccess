@@ -1,0 +1,28 @@
+# Production Apache / LiteSpeed (o2switch) : la racine web du domaine doit être ce dossier public/.
+# Sans effet en local avec `symfony serve`. Repris de la recette symfony/apache-pack.
+DirectoryIndex index.php
+
+# Évite qu'une URL sans extension (/api) soit résolue vers un fichier proche.
+<IfModule mod_negotiation.c>
+    Options -MultiViews
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Préfixe éventuel si l'application n'est pas à la racine du domaine.
+    RewriteCond %{REQUEST_URI}::$0 ^(/.+)/(.*)::\2$
+    RewriteRule .* - [E=BASE:%1]
+
+    # PHP en CGI/FPM ne reçoit pas l'en-tête Authorization : sans cette règle, tout JWT serait refusé (401).
+    RewriteCond %{HTTP:Authorization} .+
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%0]
+
+    # /index.php/xxx → /xxx
+    RewriteCond %{ENV:REDIRECT_STATUS} =""
+    RewriteRule ^index\.php(?:/(.*)|$) %{ENV:BASE}/$1 [R=301,L]
+
+    # Fichier existant : servi tel quel. Tout le reste passe par Symfony.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ %{ENV:BASE}/index.php [L]
+</IfModule>
