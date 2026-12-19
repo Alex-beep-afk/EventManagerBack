@@ -16,7 +16,7 @@ final class CommandeFiltreTest extends FunctionalTestCase
         parent::setUp();
         $this->clientAuthentifie();
 
-        // Identifiants prévisibles (RESTART IDENTITY) : Festival = 1, Marché = 2.
+        // Identifiants prévisibles (tables vidées par TRUNCATE) : Festival = 1, Marché = 2.
         $this->creerEvenement(['titre' => 'Festival Afro', 'dateDebut' => '2026-06-13', 'dateFin' => '2026-06-14']);
         $this->creerEvenement(['titre' => 'Marché de Noël', 'dateDebut' => '2025-12-06', 'dateFin' => '2025-12-07']);
 
@@ -46,6 +46,7 @@ final class CommandeFiltreTest extends FunctionalTestCase
     {
         yield 'client partiel' => ['clientNom=diallo', ['Aïssatou Diallo']];
         yield 'client insensible à la casse' => ['clientNom=AWA', ['Awa Cissé']];
+        yield 'client sans accent' => ['clientNom=aissatou', ['Aïssatou Diallo']];
         yield 'statut exact' => ['statut=envoyee', ['Moussa Keita']];
         yield 'canal événement' => ['canal=evenement', ['Fatou Ndiaye', 'Aïssatou Diallo', 'Moussa Keita']];
         yield 'canal en ligne' => ['canal=instagram', ['Paul Ngoma']];
@@ -71,6 +72,29 @@ final class CommandeFiltreTest extends FunctionalTestCase
         } else {
             self::assertEqualsCanonicalizing($clientsAttendus, $clients);
         }
+    }
+
+    public function testTriExpliciteParDeadline(): void
+    {
+        $croissant = ['Fatou Ndiaye', 'Aïssatou Diallo', 'Paul Ngoma', 'Awa Cissé', 'Moussa Keita'];
+
+        // Sans deadline (Moussa) : en dernier en croissant, en premier en décroissant.
+        foreach (['asc' => $croissant, 'desc' => array_reverse($croissant)] as $sens => $attendus) {
+            $data = $this->client->request('GET', '/api/commandes?order[deadline]='.$sens)->toArray();
+            self::assertSame($attendus, array_column($data['member'], 'clientNom'), $sens);
+        }
+    }
+
+    public function testLaPaginationParcourtChaqueCommandeUneSeuleFoisMalgreLesEgalites(): void
+    {
+        $ids = [];
+        for ($page = 1; $page <= 5; ++$page) {
+            $data = $this->client->request('GET', "/api/commandes?order[dateCommande]=asc&itemsPerPage=1&page=$page")->toArray();
+            $ids[] = $data['member'][0]['id'];
+        }
+
+        // 1 et 2 ont la même date (début du Festival) : départagées par l'id.
+        self::assertSame([3, 1, 2, 4, 5], $ids);
     }
 
     public function testTriParDateDeCommandeDecroissante(): void

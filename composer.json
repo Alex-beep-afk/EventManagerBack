@@ -5,8 +5,10 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.4",
+        "ext-bcmath": "*",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "ext-pdo_mysql": "*",
         "api-platform/doctrine-orm": "^5.1",
         "api-platform/symfony": "^5.1",
         "doctrine/doctrine-bundle": "^3.4",

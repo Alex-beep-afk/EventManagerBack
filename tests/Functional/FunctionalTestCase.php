@@ -26,7 +26,13 @@ abstract class FunctionalTestCase extends ApiTestCase
         $this->client = static::createClient();
 
         // Isolation des tests : chaque test part d'une base vide.
-        $this->em()->getConnection()->executeStatement('TRUNCATE commande, evenement, app_user RESTART IDENTITY');
+        // TRUNCATE remet aussi les identifiants à 1 ; il est refusé sur une table référencée par une clé étrangère active.
+        $connexion = $this->em()->getConnection();
+        $connexion->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        foreach (['commande', 'evenement', 'app_user'] as $table) {
+            $connexion->executeStatement('TRUNCATE TABLE '.$table);
+        }
+        $connexion->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
         // Le compteur de tentatives de connexion survit d'un test à l'autre (cache sur disque).
         static::getContainer()->get('cache.rate_limiter')->clear();
     }

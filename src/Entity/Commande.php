@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Common\Filter\OrderFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Doctrine\Orm\Filter\IriFilter;
 use ApiPlatform\Doctrine\Orm\Filter\PartialSearchFilter;
@@ -52,7 +53,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                 'canal' => new QueryParameter(filter: new ExactFilter(), property: 'canal', description: '`evenement`, `site`, `instagram`, `facebook`, `tiktok`, `whatsapp` ou `autre`.'),
                 // IriFilter : convertit "/api/evenements/3" en entité avant de comparer la relation.
                 'evenement' => new QueryParameter(filter: new IriFilter(), property: 'evenement', description: 'IRI de l\'événement, ex : `/api/evenements/3`.'),
-                'order[deadline]' => new QueryParameter(filter: new SortFilter(), property: 'deadline', description: '`asc` ou `desc`.'),
+                'order[deadline]' => new QueryParameter(filter: new SortFilter(OrderFilterInterface::NULLS_LARGEST), property: 'deadline', description: '`asc` (sans deadline en dernier) ou `desc` (sans deadline en premier).'),
                 'order[dateCommande]' => new QueryParameter(filter: new SortFilter(), property: 'dateCommande', description: '`asc` ou `desc`.'),
             ],
         ),
@@ -63,8 +64,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     ],
     normalizationContext: ['groups' => ['commande:read']],
     denormalizationContext: ['groups' => ['commande:write']],
-    // PostgreSQL place les NULL en dernier en tri croissant : les commandes sans deadline arrivent à la fin.
-    order: ['deadline' => 'ASC', 'id' => 'ASC'],
+    // Tri par défaut (deadline la plus proche, sans deadline en dernier) : App\Doctrine\TriCollectionExtension.
     security: "is_granted('ROLE_USER')",
 )]
 class Commande

@@ -57,7 +57,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     ],
     normalizationContext: ['groups' => ['evenement:read']],
     denormalizationContext: ['groups' => ['evenement:write']],
-    order: ['dateDebut' => 'DESC'],
+    order: ['dateDebut' => 'DESC', 'id' => 'ASC'],
     security: "is_granted('ROLE_USER')",
 )]
 class Evenement
